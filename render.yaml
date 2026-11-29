@@ -3,10 +3,9 @@ services:
     name: kkompany-cardspace-api
     runtime: docker
     rootDir: virtual-card-platform
-    dockerContext: ./virtual-card-platform
-    dockerfilePath: ./virtual-card-platform/Dockerfile
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
-    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
