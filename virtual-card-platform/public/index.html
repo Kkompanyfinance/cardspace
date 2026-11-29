@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <title>Cardspace — Virtual Cards</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">C</span><span>cardspace</span></div>
+      <nav>
+        <a class="active" href="#cards">▣ <span>My cards</span></a>
+        <a href="#transactions">↕ <span>Transactions</span></a>
+        <a href="#security">◇ <span>Security</span></a>
+      </nav>
+      <div class="side-note">Card issuing is subject to issuer approval and verification.</div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div><p class="eyebrow">YOUR FINANCES</p><h1>Virtual cards</h1></div>
+        <div class="top-actions"><span id="apiStatus" class="status-dot">Checking service…</span><button id="logoutBtn" class="ghost hidden">Sign out</button></div>
+      </header>
+
+      <section id="authPanel" class="panel auth-panel">
+        <div><p class="eyebrow">WELCOME</p><h2>Sign in to your account</h2><p class="muted">Create an account or sign in to manage your cards.</p></div>
+        <form id="authForm" class="form-grid">
+          <label>Email<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" minlength="12" required placeholder="At least 12 characters"></label>
+          <div class="auth-buttons"><button class="primary" type="submit" id="authSubmit">Sign in</button><button class="ghost" type="button" id="registerBtn">Create account</button></div>
+          <p id="authMessage" class="muted small"></p>
+        </form>
+      </section>
+
+      <div id="appPanel" class="hidden">
+        <section class="summary-grid">
+          <article class="summary-card"><span class="muted">Active cards</span><strong id="activeCount">—</strong><small>Cards available to use</small></article>
+          <article class="summary-card"><span class="muted">Frozen cards</span><strong id="frozenCount">—</strong><small>Temporarily paused</small></article>
+          <article class="summary-card"><span class="muted">Issuing environment</span><strong id="environment">—</strong><small>Provider connection</small></article>
+        </section>
+
+        <section class="section-head transaction-head">
+          <div><p class="eyebrow">CONNECTED NETWORK</p><h2>Blockchain wallet</h2></div>
+        </section>
+        <section class="panel wallet-panel">
+          <div class="wallet-meta"><span class="muted">Network status</span><strong id="chainStatus">Checking RPC…</strong></div>
+          <div class="wallet-meta"><span class="muted">Chain ID</span><strong id="chainId">—</strong></div>
+          <div class="wallet-meta"><span class="muted">Block height</span><strong id="blockHeight">—</strong></div>
+          <form id="walletLookupForm" class="wallet-lookup">
+            <label>Public wallet address<input id="walletAddress" inputmode="text" autocomplete="off" placeholder="0x…" pattern="0x[a-fA-F0-9]{40}" required></label>
+            <button class="ghost" type="submit">Check ETH balance</button>
+          </form>
+          <p id="walletBalance" class="muted small">Read-only wallet lookup. No private keys are requested or stored.</p>
+        </section>
+
+        <section id="cards" class="section-head">
+          <div><p class="eyebrow">CARD MANAGEMENT</p><h2>Your cards</h2></div>
+          <button id="newCardBtn" class="primary">＋ Create virtual card</button>
+        </section>
+        <div id="verificationNotice" class="notice">Real card issuance is locked until the issuing provider approves the program and verifies this cardholder.</div>
+        <section id="cardGrid" class="card-grid"><div class="empty">Sign in to load cards.</div></section>
+
+        <section id="transactions" class="section-head transaction-head">
+          <div><p class="eyebrow">ACTIVITY</p><h2>Recent transactions</h2></div>
+        </section>
+        <section class="table-wrap"><div class="table-row table-header"><span>Merchant</span><span>Date</span><span>Status</span><span>Amount</span></div><div id="transactionList" class="empty">No transactions loaded.</div></section>
+      </div>
+
+      <footer><span>Cardspace</span><span>Secure card management · Powered by an authorized issuer</span></footer>
+    </main>
+  </div>
+
+  <dialog id="createDialog">
+    <form id="createForm" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">NEW PAYMENT CARD</p><h2>Create virtual card</h2></div><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+      <label>Card name<input id="cardMemo" maxlength="40" value="Online purchases" required></label>
+      <label>Monthly spending limit (USD)<input id="spendLimit" type="number" min="1" step="1" placeholder="Optional"></label>
+      <p class="muted small">The provider applies the limit in cents. Card creation requires verified issuer account details.</p>
+      <div class="dialog-actions"><button class="ghost" value="cancel">Cancel</button><button id="createSubmit" class="primary" value="default">Create card</button></div>
+      <p id="createMessage" class="muted small"></p>
+    </form>
+  </dialog>
+  <script src="/app.js" defer></script>
+</body>
+</html>
