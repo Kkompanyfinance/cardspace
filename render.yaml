@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: kkompany-cardspace-api
+    runtime: docker
+    rootDir: virtual-card-platform
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LITHIC_ENV
+        value: sandbox
+      - key: APP_ORIGIN
+        value: https://kkompany.bithomp.com,http://localhost:3000,https://api.kkompanyfinance.com,https://aloof-fin-connect-flow.base44.app
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: LITHIC_API_KEY
+        sync: false
+      - key: LITHIC_WEBHOOK_SECRET
+        sync: false
