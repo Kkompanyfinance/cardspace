@@ -24,10 +24,14 @@ function message(el, text, error = false) {
 
 async function health() {
   try {
-    const h = await api("/health");
-    $("apiStatus").textContent = h.database === "connected" ? "● API + database online" : "● API online · database disconnected";
-    $("apiStatus").style.color = h.database === "connected" ? "#6ee7b7" : "#fbbf24";
-    $("environment").textContent = h.environment.toUpperCase();
+    const live = await fetch(`${API_BASE_URL}/healthz`);
+    if (!live.ok) throw new Error("API is not responding");
+    const response = await fetch(`${API_BASE_URL}/api/health`);
+    const h = await response.json().catch(() => ({}));
+    const databaseReady = response.ok && h.database === "connected";
+    $("apiStatus").textContent = databaseReady ? "● API + database online" : "● API online · database needs attention";
+    $("apiStatus").style.color = databaseReady ? "#6ee7b7" : "#fbbf24";
+    $("environment").textContent = (h.environment || "sandbox").toUpperCase();
   } catch { $("apiStatus").textContent = "Service unavailable"; }
 }
 
