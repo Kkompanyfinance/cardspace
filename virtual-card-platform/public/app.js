@@ -79,6 +79,7 @@ async function loadDashboard() {
     const { transactions } = await api("/transactions");
     renderTransactions(transactions);
   } catch (e) { $("transactionList").textContent = e.message; }
+  await loadFunding();
 }
 
 function renderCards(cards) {
@@ -166,6 +167,35 @@ $("walletLookupForm").addEventListener("submit", async (event) => {
     $("walletBalance").textContent = error.message;
   }
 });
+
+
+async function loadFunding() {
+  const bankList = $("bankAccountList");
+  const achList = $("achList");
+  const status = $("fundingStatus");
+  if (!bankList || !achList || !status) return;
+  bankList.innerHTML = '<div class="empty">Loading bank accounts…</div>';
+  achList.innerHTML = '<div class="empty">Loading ACH activity…</div>';
+  try {
+    const [banks, payments] = await Promise.all([api("/funding/bank-accounts"), api("/funding/ach")]);
+    const bankRows = Array.isArray(banks) ? banks : (banks.bankAccounts || []);
+    const achRows = Array.isArray(payments) ? payments : (payments.payments || []);
+    bankList.innerHTML = bankRows.length ? bankRows.map(bank => `
+      <div class="funding-row"><div><strong>${escapeHtml(bank.name || "Bank account")}</strong><span class="muted small">${escapeHtml(bank.accountType || "Account")} · ending ${escapeHtml(bank.lastFour || "••••")}</span></div><span class="state-pill">${escapeHtml(bank.verificationState || "UNKNOWN")}</span></div>`).join("") : '<div class="empty">No linked bank accounts found.</div>';
+    achList.innerHTML = achRows.length ? achRows.map(payment => `
+      <div class="funding-row"><div><strong>${formatMoney(payment.amount, payment.currency || "USD")}</strong><span class="muted small">${payment.createdAt ? new Date(payment.createdAt).toLocaleString() : "Date unavailable"}</span></div><span class="state-pill">${escapeHtml(payment.status || "PENDING")}</span></div>`).join("") : '<div class="empty">No ACH activity yet.</div>';
+    status.textContent = "Read-only funding view. Plaid Link and the customer bank-link flow still need to be integrated and approved before customers can add accounts or initiate ACH.";
+  } catch (error) {
+    bankList.innerHTML = '<div class="empty">Bank account information unavailable.</div>';
+    achList.innerHTML = '<div class="empty">ACH activity unavailable.</div>';
+    status.textContent = `Funding data could not be loaded: ${error.message}`;
+  }
+}
+function formatMoney(cents, currency) {
+  if (!Number.isFinite(Number(cents))) return "Amount unavailable";
+  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(Number(cents) / 100);
+}
+$("refreshFundingBtn")?.addEventListener("click", loadFunding);
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
