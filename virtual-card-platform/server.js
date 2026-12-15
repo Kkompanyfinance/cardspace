@@ -11,10 +11,13 @@ import webhookRoutes from "./src/routes/webhooks.js";
 import blockchainRoutes from "./src/routes/blockchain.js";
 import fundingRoutes from "./src/routes/funding.js";
 import { requireAuth } from "./src/middleware/auth.js";
-import { issuerConfigured } from "./src/services/issuer.js";
+import { checkLithicConnection, issuerConfigured } from "./src/services/issuer.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
+const host = "0.0.0.0";
+let issuerConnection = "not_configured";
+
 app.disable("x-powered-by");
 app.set("trust proxy", process.env.TRUST_PROXY === "true" ? 1 : false);
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -27,6 +30,8 @@ app.use(express.json({ limit: "32kb" }));
 app.use("/api", rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 app.use(express.static("public"));
 
+app.get("/healthz", (_req, res) => res.status(200).json({ ok: true, service: "cardspace-api" }));
+
 app.get("/api/health", (_req, res) => {
   const databaseReady = mongoose.connection.readyState === 1;
   res.status(databaseReady ? 200 : 503).json({
@@ -35,6 +40,7 @@ app.get("/api/health", (_req, res) => {
     database: databaseReady ? "connected" : "disconnected",
     issuer: process.env.ISSUER_PROVIDER || "lithic",
     issuerConfigured: issuerConfigured(),
+    issuerConnection,
     environment: process.env.LITHIC_ENV || "sandbox",
     liveIssuingReady: process.env.LITHIC_ENV === "production" && issuerConfigured(),
     apiBaseUrl: process.env.LITHIC_ENV === "production" ? "https://api.lithic.com/v1" : "https://sandbox.lithic.com/v1",
@@ -53,8 +59,32 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.expose ? err.message : "Internal server error" });
 });
 
-async function start() {
-  if (!['sandbox', 'production'].includes(process.env.LITHIC_ENV || "sandbox")) {
+let retryTimer;
+async function connectDatabase() {
+  if (mongoose.connection.readyState === 1) return;
+  try {
+    await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+    console.log("MongoDB Atlas connection established.");
+  } catch (err) {
+    const code = err?.code ? ` code=${err.code}` : "";
+    console.error(`MongoDB connection failed (${err?.name || "Error"}${code}). Check the Atlas database username/password, authSource, URI-encode special password characters, and Atlas Network Access allowlist. The connection string is not logged.`);
+    if (!retryTimer) {
+      retryTimer = setTimeout(() => {
+        retryTimer = undefined;
+        void connectDatabase();
+      }, 15000);
+      retryTimer.unref?.();
+    }
+  }
+}
+mongoose.connection.on("disconnected", () => console.warn("MongoDB connection disconnected."));
+mongoose.connection.on("error", (err) => {
+  const code = err?.code ? ` code=${err.code}` : "";
+  console.error(`MongoDB runtime error (${err?.name || "Error"}${code}). Connection details are redacted.`);
+});
+
+function start() {
+  if (!["sandbox", "production"].includes(process.env.LITHIC_ENV || "sandbox")) {
     throw new Error("LITHIC_ENV must be either sandbox or production.");
   }
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -66,10 +96,29 @@ async function start() {
   if (!process.env.MONGODB_URI) {
     throw new Error("MONGODB_URI is required. Configure a private MongoDB database before starting the API.");
   }
-  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
-  app.listen(port, () => console.log(`Virtual card platform running at http://localhost:${port}`));
+
+  const server = app.listen(port, host, () => {
+    console.log(`Cardspace API listening on ${host}:${port}.`);
+  });
+  server.on("error", (err) => {
+    console.error("HTTP server failed to bind:", err.message);
+    process.exit(1);
+  });
+
+  // Start accepting HTTP traffic before the database handshake. A bad Atlas
+  // credential must not prevent Render from detecting the assigned HTTP port.
+  void connectDatabase();
+
+  if (issuerConfigured()) {
+    void checkLithicConnection()
+      .then(() => { issuerConnection = "authenticated"; console.log("Lithic Sandbox API authentication succeeded."); })
+      .catch((err) => {
+        issuerConnection = err?.status === 401 ? "authentication_failed" : "check_failed";
+        console.error(`Lithic Sandbox API check failed (HTTP ${err?.status || "network"}). API key value is redacted.`);
+      });
+  } else {
+    issuerConnection = process.env.LITHIC_API_KEY ? "configuration_incomplete" : "missing_api_key";
+    console.warn("Lithic Sandbox check skipped: LITHIC_API_KEY or issuer configuration is missing.");
+  }
 }
-start().catch((err) => {
-  console.error(err.message);
-  process.exit(1);
-});
+start();
