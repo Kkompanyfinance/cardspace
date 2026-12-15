@@ -36,3 +36,10 @@ export async function verifyExternalBankAccount(token, deposits) { return lithic
 export async function createAchCollection(payload, idempotencyKey) { return lithicRequest("/payments", { method: "POST", body: payload, idempotencyKey: idempotencyKey || randomUUID() }); }
 export async function getPayment(token) { return lithicRequest(`/payments/${encodeURIComponent(token)}`); }
 export async function getFinancialAccountBalance(token) { return lithicRequest(`/financial_accounts/${encodeURIComponent(token)}/balances`); }
+
+
+// Read-only connectivity check for deployment diagnostics. This never creates or changes resources.
+export async function checkLithicConnection() {
+  const result = await lithicRequest("/accounts?page_size=1");
+  return { ok: true, sampleCount: Array.isArray(result.data) ? result.data.length : null };
+}
