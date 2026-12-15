@@ -8,3 +8,23 @@
 .wallet-lookup label { flex: 1 1 260px; }
 .wallet-panel > p { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 620px) { .wallet-panel { grid-template-columns: 1fr; } .wallet-lookup { display: grid; } }
+
+/* Cardspace brand refresh */
+:root{--bg:#080b12;--panel:#101827;--panel2:#17243a;--line:#26344a;--text:#f5f7fb;--muted:#a6b2c4;--blue:#6b8cff;--mint:#55d6b0}
+body{background:radial-gradient(circle at 85% 0,#182b4b 0,transparent 27rem),var(--bg);color:var(--text)}
+.sidebar{background:#080b12}
+.brand-mark{background:linear-gradient(135deg,#83a1ff,#5266d9);color:#08101f}
+.eyebrow{color:#9eb4ff}
+.primary{background:#f4f6fb;color:#101522}
+.ghost{background:#18243a;color:#eaf0ff;border-color:#34435e}
+input:focus{border-color:#6b8cff}
+.virtual-card{background:radial-gradient(ellipse at 100% 0,rgba(107,140,255,.42),transparent 55%),linear-gradient(145deg,#1d2d4b,#080b12 72%);border-color:#34435e}
+.card-state,.state-pill{color:#55d6b0;background:#164b3a66}
+.funding-panel{display:grid;gap:15px}
+.funding-panel h3{margin:0 0 5px;font-size:16px}
+.funding-panel p{margin-top:0}
+.funding-list{display:grid;gap:8px}
+.funding-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#0c1422}
+.funding-row>div{display:grid;gap:5px}
+.funding-divider{height:1px;background:var(--line);margin:4px 0}
+.funding-notice{margin:0}
