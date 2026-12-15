@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem("cardspace_token");
-const API_BASE_URL = (window.CARDSPACE_API_BASE_URL || "https://cardspace.onrender.com").replace(/\\/+$/, "");
+const API_BASE_URL = (window.CARDSPACE_API_BASE_URL || "https://cardspace.onrender.com").replace(/\/+$/, "");
 let isRegister = false;
 
 async function api(path, options = {}) {
