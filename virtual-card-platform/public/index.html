@@ -13,6 +13,7 @@
       <div class="brand"><span class="brand-mark">C</span><span>cardspace</span></div>
       <nav>
         <a class="active" href="#cards">▣ <span>My cards</span></a>
+        <a href="#funding">↔ <span>Bank funding</span></a>
         <a href="#transactions">↕ <span>Transactions</span></a>
         <a href="#security">◇ <span>Security</span></a>
       </nav>
@@ -61,6 +62,19 @@
         </section>
         <div id="verificationNotice" class="notice">Real card issuance is locked until the issuing provider approves the program and verifies this cardholder.</div>
         <section id="cardGrid" class="card-grid"><div class="empty">Sign in to load cards.</div></section>
+
+        <section id="funding" class="section-head transaction-head">
+          <div><p class="eyebrow">BANK FUNDING</p><h2>Bank accounts & ACH</h2></div>
+          <button id="refreshFundingBtn" class="ghost" type="button">Refresh</button>
+        </section>
+        <section class="panel funding-panel">
+          <div><h3>Linked bank accounts</h3><p class="muted small">Masked account details only. Bank-link and transfer availability depends on provider approval.</p></div>
+          <div id="bankAccountList" class="funding-list"><div class="empty">Sign in to check linked accounts.</div></div>
+          <div class="funding-divider"></div>
+          <div><h3>ACH activity</h3><p class="muted small">Submitted ACH funds are not spendable until the issuer confirms release.</p></div>
+          <div id="achList" class="funding-list"><div class="empty">No funding activity loaded.</div></div>
+          <p id="fundingStatus" class="notice funding-notice">Plaid Link is not yet connected. This section is read-only; no bank-link or ACH-initiation action is enabled.</p>
+        </section>
 
         <section id="transactions" class="section-head transaction-head">
           <div><p class="eyebrow">ACTIVITY</p><h2>Recent transactions</h2></div>
