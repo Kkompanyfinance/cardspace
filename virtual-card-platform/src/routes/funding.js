@@ -31,7 +31,7 @@ router.post("/bank-accounts/:id/verify", async (req, res, next) => {
     res.json({ id: bank._id, verificationState: bank.verificationState, state: bank.state });
   } catch (e) { next(e); }
 });
-router.get("/bank-accounts", async (req, res, next) => { try { const rows = await BankAccount.find({ owner: req.user.id }).select("-lithicToken"); res.json(rows); } catch (e) { next(e); } });
+router.get("/bank-accounts", async (req, res, next) => { try { const rows = await BankAccount.find({ owner: req.user.id }).select("-lithicToken -owner -__v"); res.json(rows); } catch (e) { next(e); } });
 router.post("/ach", async (req, res, next) => {
   try {
     const user = await currentUser(req);
@@ -46,7 +46,7 @@ router.post("/ach", async (req, res, next) => {
     res.status(201).json({ id: saved._id, paymentToken: saved.lithicPaymentToken, amountCents: saved.amount, status: saved.status, result: saved.result, message: "ACH collection submitted. Funds are not spendable until Lithic reports ACH_ORIGINATION_RELEASED." });
   } catch (e) { next(e); }
 });
-router.get("/ach", async (req, res, next) => { try { const rows = await FundingPayment.find({ owner: req.user.id }).sort({ createdAt: -1 }).limit(50).populate("bankAccount", "lastFour name"); res.json(rows); } catch (e) { next(e); } });
+router.get("/ach", async (req, res, next) => { try { const rows = await FundingPayment.find({ owner: req.user.id }).select("bankAccount amount currency status result events createdAt").sort({ createdAt: -1 }).limit(50).populate("bankAccount", "lastFour name"); res.json(rows); } catch (e) { next(e); } });
 router.get("/ach/:id", async (req, res, next) => { try { const row = await FundingPayment.findOne({ _id: req.params.id, owner: req.user.id }); if (!row) fail("Funding payment not found", 404); const latest = await getPayment(row.lithicPaymentToken); row.status = latest.status || row.status; row.result = latest.result || row.result; row.events = (latest.events || []).map(e => ({ type: e.type, result: e.result, created: e.created })); await row.save(); res.json({ id: row._id, amountCents: row.amount, status: row.status, result: row.result, events: row.events }); } catch (e) { next(e); } });
 router.get("/balance", async (req, res, next) => { try { const user = await currentUser(req); if (!user.issuerAccountToken) fail("Issuer account is not provisioned", 409); const accounts = await listFinancialAccounts(user.issuerAccountToken); const issuing = (accounts.data || []).find(a => a.type === "ISSUING" && a.status === "OPEN"); if (!issuing) fail("Customer ISSUING account is unavailable", 409); const balance = await getFinancialAccountBalance(issuing.token); res.json({ financialAccountToken: issuing.token, ...balance }); } catch (e) { next(e); } });
 export default router;
