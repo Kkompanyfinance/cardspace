@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: kcard-multichain-rpc
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: hardhat-rpc
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: RPC_GATEWAY_TOKEN
+        sync: false
+      - key: ETHEREUM_RPC_URL
+        sync: false
+      - key: POLYGON_RPC_URL
+        sync: false
+      - key: BASE_RPC_URL
+        sync: false
