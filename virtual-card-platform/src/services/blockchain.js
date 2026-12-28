@@ -14,7 +14,10 @@ function rpcUrl() {
 async function rpc(method, params = []) {
   const response = await fetch(rpcUrl(), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(process.env.RPC_GATEWAY_TOKEN ? { authorization: `Bearer ${process.env.RPC_GATEWAY_TOKEN}` } : {})
+    },
     body: JSON.stringify({ jsonrpc: "2.0", id: ++requestId, method, params }),
     signal: AbortSignal.timeout(8000)
   });
