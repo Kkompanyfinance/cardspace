@@ -148,6 +148,70 @@ $("createForm").addEventListener("submit", async (event) => {
   finally { $("createSubmit").disabled = false; }
 });
 
+async function connectMetaMask() {
+  const status = $("walletConnectionStatus");
+  const addressLabel = $("connectedWalletAddress");
+  if (!window.ethereum || typeof window.ethereum.request !== "function") {
+    message(status, "MetaMask not detected. Open KCard in the MetaMask mobile app browser or install the MetaMask extension.", true);
+    return;
+  }
+  try {
+    $("connectWalletBtn").disabled = true;
+    status.textContent = "Connecting…";
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    if (!Array.isArray(accounts) || !accounts[0]) throw new Error("No wallet account was returned.");
+    let chainId = await window.ethereum.request({ method: "eth_chainId" });
+    if (chainId !== "0x1") {
+      try {
+        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x1" }] });
+      } catch (switchError) {
+        if (switchError.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: "0x1",
+              chainName: "Ethereum Mainnet",
+              nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+              rpcUrls: ["https://cloudflare-eth.com"],
+              blockExplorerUrls: ["https://etherscan.io"]
+            }]
+          });
+        } else {
+          throw switchError;
+        }
+      }
+      chainId = await window.ethereum.request({ method: "eth_chainId" });
+    }
+    if (chainId !== "0x1") throw new Error("Please switch MetaMask to Ethereum Mainnet (Chain ID 1).");
+    const address = accounts[0];
+    const balanceHex = await window.ethereum.request({ method: "eth_getBalance", params: [address, "latest"] });
+    const balanceEth = (Number(BigInt(balanceHex)) / 1e18).toFixed(6);
+    status.textContent = "Connected · Ethereum Mainnet";
+    status.style.color = "#6ee7b7";
+    addressLabel.textContent = address;
+    $("walletBalance").textContent = `${balanceEth} ETH · Read from MetaMask on Ethereum Mainnet`;
+  } catch (error) {
+    status.textContent = error.message || "Wallet connection failed.";
+    status.style.color = "#fca5a5";
+  } finally {
+    $("connectWalletBtn").disabled = false;
+  }
+}
+
+$("connectWalletBtn")?.addEventListener("click", connectMetaMask);
+if (window.ethereum?.on) {
+  window.ethereum.on("accountsChanged", (accounts) => {
+    if (!accounts?.length) {
+      $("walletConnectionStatus").textContent = "Not connected";
+      $("connectedWalletAddress").textContent = "No wallet connected. MetaMask controls all signing.";
+      $("walletBalance").textContent = "Connect MetaMask to view the wallet balance.";
+    } else {
+      connectMetaMask();
+    }
+  });
+  window.ethereum.on("chainChanged", () => connectMetaMask());
+}
+
 async function loadBlockchain() {
   try {
     const network = await api("/blockchain/network");
