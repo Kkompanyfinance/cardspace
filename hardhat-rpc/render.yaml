@@ -1,0 +1,10 @@
+services:
+  - type: pserv
+    name: kcard-hardhat-rpc
+    runtime: node
+    plan: 0.5c-512mb
+    region: oregon
+    rootDir: hardhat-rpc
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeployTrigger: off
